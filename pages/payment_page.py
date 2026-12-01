@@ -2,7 +2,7 @@ import logging
 
 from selenium.webdriver.common.by import By
 
-from pages.base_page import BasePageClass
+from pages.base_page import BasePage
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class PaymentPageLocator:
     )
 
 
-class PaymentPageClass(BasePageClass):
+class PaymentPageClass(BasePage):
     """Page object for the payment page."""
 
     PAYMENT_URL = "https://www.automationexercise.com/payment"

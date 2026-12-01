@@ -271,7 +271,7 @@ class CartPageClass(BasePageClass):
         Returns:
             bool: True if the cart is empty, otherwise False.
         """
-        is_empty = self.is_element_visible(
+        is_empty = self.wait.is_element_visible(
             CartPageLocator.EMPTY_CART
         )
 

@@ -26,7 +26,7 @@ class CartModalClass(BasePageClass):
         Returns:
             bool: True if the modal is visible, otherwise False.
         """
-        is_visible = self.is_element_visible(CartModalLocator.MODAL)
+        is_visible = self.wait.is_element_visible(CartModalLocator.MODAL)
 
         if is_visible:
             logger.info("Cart confirmation modal is visible.")
@@ -57,7 +57,7 @@ class CartModalClass(BasePageClass):
         """Navigate to the shopping cart from the confirmation modal."""
         self.click_element(CartModalLocator.VIEW_CART)
 
-        self.wait_for_url_contains("/view_cart")
+        self.wait.wait_for_url_contains("/view_cart")
 
         logger.info("Navigated to the cart from the confirmation modal.")
 

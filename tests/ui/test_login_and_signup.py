@@ -24,7 +24,7 @@ class TestLoginAndSignup:
         page = LoginAndSignUpPageClass(driver)
         logger.info(f"Starting signup test for user: {user.email}")
 
-        page.navigate_to_url(BASE_URL)
+        page.navigate(BASE_URL)
         page.enter_signup_details(name=user.name, email_address=user.email)
         page.enter_account_information(user)
         page.create_account()

@@ -189,7 +189,7 @@ class CheckoutPageClass(BasePageClass):
 
         self.click_element(CheckoutPageLocator.PLACE_ORDER)
 
-        self.wait_for_url_contains("/payment")
+        self.wait.wait_for_url_contains("/payment")
 
         logger.info(
             "Successfully navigated to the payment page."
@@ -201,4 +201,4 @@ class CheckoutPageClass(BasePageClass):
         Returns: bool
 
         """
-        return self.is_element_visible(CheckoutPageLocator.CHECKOUT_INFO)
+        return self.wait.is_element_visible(CheckoutPageLocator.CHECKOUT_INFO)

@@ -2,7 +2,7 @@ import logging
 
 from selenium.webdriver.common.by import By
 
-from pages.base_page import BasePageClass
+from pages.base_page import BasePage
 
 logger = logging.getLogger(__name__)
 
@@ -36,17 +36,8 @@ class HeaderComponentLocator:
     )
 
 
-class HeaderComponentClass(BasePageClass):
+class HeaderComponentClass(BasePage):
     """Page component containing application header navigation methods."""
-
-    def __init__(self, driver) -> None:
-        """Initialize the header component.
-
-        Args:
-            driver: Selenium WebDriver instance used to interact with
-                the application.
-        """
-        super().__init__(driver)
 
     def _navigate_to_page(self, locator) -> None:
         self.click_element(locator)
@@ -65,7 +56,7 @@ class HeaderComponentClass(BasePageClass):
 
         self._navigate_to_page(HeaderComponentLocator.SIGNUP_AND_LOGIN_PAGE_NAV)
 
-        if self.wait_for_url_contains("/login"):
+        if self.wait.wait_for_url_contains("/login"):
             logger.info("Successfully navigated to the Login/Signup page.")
         else:
             logger.warning("Failed to navigate to the Login/Signup page.")
@@ -84,7 +75,7 @@ class HeaderComponentClass(BasePageClass):
 
         self._navigate_to_page(HeaderComponentLocator.PRODUCTS_VIEW_NAV)
 
-        if self.wait_for_url_contains("/products"):
+        if self.wait.wait_for_url_contains("/products"):
             logger.info("Successfully navigated to the Products page.")
         else:
             logger.warning("Failed to navigate to the Products page.")
@@ -103,7 +94,7 @@ class HeaderComponentClass(BasePageClass):
 
         self._navigate_to_page(HeaderComponentLocator.CART_VIEW_NAV)
 
-        if self.wait_for_url_contains("/view_cart"):
+        if self.wait.wait_for_url_contains("/view_cart"):
             logger.info("Successfully navigated to the Cart page.")
         else:
             logger.warning("Failed to navigate to the Cart page.")
@@ -122,7 +113,7 @@ class HeaderComponentClass(BasePageClass):
 
         self._navigate_to_page(HeaderComponentLocator.LOGOUT_NAV)
 
-        if self.wait_for_url_contains("/login"):
+        if self.wait.wait_for_url_contains("/login"):
             logger.info("Successfully logged out the user.")
         else:
             logger.warning("Failed to verify logout navigation.")
@@ -144,7 +135,7 @@ class HeaderComponentClass(BasePageClass):
         self._navigate_to_page(
             HeaderComponentLocator.DELETE_ACCOUNT_NAV
         )
-        if self.wait_for_url_contains("/delete_account"):
+        if self.wait.wait_for_url_contains("/delete_account"):
             logger.info("Successfully deleted the user account.")
         else:
             logger.warning(

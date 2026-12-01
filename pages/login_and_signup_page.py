@@ -3,7 +3,8 @@ import logging
 from selenium.webdriver.common.by import By
 
 from models.user import User
-from pages.base_page import BasePageClass
+from pages.base_page import BasePage
+from pages.components.dropdown_component import DropdownComponent
 from pages.components.headers_components import HeaderComponentClass
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ class LoginAndSignUpLocators:
     ACCOUNT_CREATED_INFO = (By.CSS_SELECTOR, "h2[data-qa='account-created']")
 
 
-class LoginAndSignUpPageClass(BasePageClass):
+class LoginAndSignUpPageClass(BasePage):
     """Page object for login and signup functionality."""
 
     def __init__(self, driver) -> None:
@@ -69,6 +70,7 @@ class LoginAndSignUpPageClass(BasePageClass):
         """
         super().__init__(driver)
         self.header_component = HeaderComponentClass(driver)
+        self.dropdown_component = DropdownComponent(driver)
 
     # ------------------------------------------------------------------
     # Login
@@ -229,15 +231,15 @@ class LoginAndSignUpPageClass(BasePageClass):
             month: Month of birth as displayed in the dropdown.
             year: Year of birth as displayed in the dropdown.
         """
-        self.select_option(
+        self.dropdown_component.select_option(
             LoginAndSignUpLocators.DATE_OF_BIRTH_DAY,
             day,
         )
-        self.select_option(
+        self.dropdown_component.select_option(
             LoginAndSignUpLocators.DATE_OF_BIRTH_MONTH,
             month,
         )
-        self.select_option(
+        self.dropdown_component.select_option(
             LoginAndSignUpLocators.DATE_OF_BIRTH_YEAR,
             year,
         )
@@ -254,7 +256,7 @@ class LoginAndSignUpPageClass(BasePageClass):
             should_select: Whether the checkbox should be selected.
         """
         checkbox = self.locate_element(locator)
-        self.wait_for_element_to_be_clickable(checkbox)
+        self.wait.wait_for_element_to_be_clickable(checkbox)
 
         if checkbox.is_selected() != should_select:
             checkbox.click()
@@ -346,7 +348,7 @@ class LoginAndSignUpPageClass(BasePageClass):
         Args:
             country: Country to select.
         """
-        self.select_option(
+        self.dropdown_component.select_option(
             LoginAndSignUpLocators.COUNTRY,
             country,
         )

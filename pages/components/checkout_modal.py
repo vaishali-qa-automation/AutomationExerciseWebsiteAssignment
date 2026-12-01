@@ -26,7 +26,7 @@ class CheckoutModalClass(BasePageClass):
         Returns:
             bool: True if the modal is visible, otherwise False.
         """
-        is_visible = self.is_element_visible(CheckoutModalLocator.MODAL)
+        is_visible = self.wait.is_element_visible(CheckoutModalLocator.MODAL)
 
         if is_visible:
             logger.info("Checkout modal is visible.")
@@ -57,7 +57,7 @@ class CheckoutModalClass(BasePageClass):
         """Navigate to the login/register page from the checkout modal."""
         self.click_element(CheckoutModalLocator.REGISTER_LOGIN_LINK)
 
-        self.wait_for_url_contains("/login")
+        self.wait.wait_for_url_contains("/login")
 
         logger.info("Navigated to the login page from the checkout modal.")
 
