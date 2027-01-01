@@ -4,11 +4,11 @@ from enum import Enum
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
 
-from pages.base_page import BasePage
-from utilities.alias import Locator
+from core.alias import Locator
+from core.waits import Waits
+from pages.base.base_component import BaseComponent
 
 logger = logging.getLogger(__name__)
-
 
 
 class CategoryType(str, Enum):
@@ -31,8 +31,9 @@ class CategoryType(str, Enum):
 
 
 class CategoryLocators:
-    PANEL = (By.CSS_SELECTOR, "#accordian.category-products")
+    PANEL = (By.CSS_SELECTOR, "#accordian.category-products")  # component root
 
+    # Everything below is relative to the panel.
     @staticmethod
     def group_header(group_id: str) -> Locator:
         return By.CSS_SELECTOR, f"a[data-toggle='collapse'][href='#{group_id}']"
@@ -44,29 +45,31 @@ class CategoryLocators:
 
     @staticmethod
     def sub_category_link(group_id: str, name: str) -> Locator:
-        return By.XPATH, f"//div[@id='{group_id}']//a[normalize-space()='{name}']"
+        # Leading ".//" keeps the XPath inside the panel ("//" would search the whole page)
+        return By.XPATH, f".//div[@id='{group_id}']//a[normalize-space()='{name}']"
 
 
-class CategorySidebar(BasePage):
-    """Category filter panel on the products page."""
+class CategorySidebar(BaseComponent):
+    """Category filter panel (home and products pages).
 
-    def __init__(self, driver: WebDriver) -> None:
-        super().__init__(driver)
+    Visibility check: ``is_root_visible()``.
+    """
 
-    def is_visible(self) -> bool:
-        return self.wait.is_element_visible(CategoryLocators.PANEL)
+    def __init__(self, driver: WebDriver, waits: Waits | None = None) -> None:
+        super().__init__(driver, root=CategoryLocators.PANEL, waits=waits)
 
     def _is_expanded(self, group_id: str) -> bool:
-        # Instant check, no explicit wait
-        return bool(self.driver.find_elements(*CategoryLocators.expanded_group(group_id)))
+        # Instant, non-waiting check inside the panel
+        return self.count(CategoryLocators.expanded_group(group_id)) > 0
 
     def _expand(self, category_type: CategoryType) -> None:
         group_id = category_type.value
         if self._is_expanded(group_id):
             return
-        self.click_element(CategoryLocators.group_header(group_id))
-        # Wait for the animation to finish, not just for the class change
-        self.wait.is_element_visible(CategoryLocators.expanded_group(group_id))
+        self.click(CategoryLocators.group_header(group_id))
+        # Wait for the animation to finish, not just for the class change.
+        # Raises TimeoutException if the group never opens (the old code ignored this).
+        self._waits.element.wait_for_visibility(CategoryLocators.expanded_group(group_id))
 
     def select(self, category_type: CategoryType | str, category: str) -> None:
         """Select a sub-category under a parent category.
@@ -82,6 +85,6 @@ class CategorySidebar(BasePage):
         logger.info("Selecting category: %s > %s", parent.value, name)
 
         self._expand(parent)
-        self.click_element(CategoryLocators.sub_category_link(parent.value, name))
+        self.click(CategoryLocators.sub_category_link(parent.value, name))
 
         logger.info("Clicked product category: %s > %s", parent.value, name)

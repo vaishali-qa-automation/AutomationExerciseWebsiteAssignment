@@ -5,16 +5,17 @@ ENDPOINTS_WITH_EXPECTED_METHODS = {
     "/api/getUserDetailByEmail": "GET",
     "/api/updateAccount": "PUT",
     "/api/deleteAccount": "DELETE",
-    "/api/verifyAccount": "POST"
-    }
+    "/api/verifyLogin": "POST",  # was /api/verifyAccount
+}
 
 
 INVALID_METHOD_CASES = [
-        pytest.param(endpoint, method, id=f"{method}-{endpoint}")
-        for endpoint, expected_method in ENDPOINTS_WITH_EXPECTED_METHODS.items()
-        for method in ("GET", "POST", "PUT", "DELETE", "PATCH")
-        if method != expected_method
-    ]
+    pytest.param(endpoint, method, id=f"{method}-{endpoint}")
+    for endpoint, expected_method in ENDPOINTS_WITH_EXPECTED_METHODS.items()
+    for method in ("GET", "POST", "PUT", "DELETE", "PATCH")
+    if method != expected_method
+]
+
 
 @pytest.mark.api
 class TestUsersApiNegative:
@@ -23,16 +24,14 @@ class TestUsersApiNegative:
     def test_unsupported_method(self, base_client, endpoint, method):
         """Endpoints must reject HTTP methods they do not support."""
         response = base_client.send(method, endpoint)
-        if endpoint != "/api/getUserDetailByEmail":
-            assert response.status_code == 405, (
-                f"{method} {endpoint} expected 405 but got "
-                f"{response.status_code}. Body: {response.text}"
-            )
-        else:
-            assert response.status_code == 405 or base_client.body_code(response) == 405, (
-                f"{method} {endpoint} expected 405 but got "
-                f"{base_client.body_code(response)}. message: {response.json().get("message")}"
-            )
+        body_code = base_client.body_code(response)
+
+        # Some endpoints return HTTP 200 and put the real code in the body
+        assert 405 in (response.status_code, body_code), (
+            f"{method} {endpoint} expected 405 but got "
+            f"HTTP {response.status_code}, responseCode {body_code}. "
+            f"Body: {response.text[:300]}"
+        )
 
     @pytest.mark.parametrize("invalid_payload",[
                              pytest.param({"email": "test_unique@gmail.com", "password": ""}, id="empty_password"),

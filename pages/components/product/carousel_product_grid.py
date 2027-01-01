@@ -1,9 +1,10 @@
 from selenium.webdriver.remote.webdriver import WebDriver
 
+from core.alias import Locator
+from core.waits import Waits
 from pages.components.carousel import Carousel
-from pages.components.product_grid import DEFAULT_TILE, ProductGrid
-from pages.components.product_tile import ProductTile
-from utilities.alias import Locator
+from pages.components.product.product_grid import DEFAULT_TILE, ProductGrid
+from pages.components.product.product_tile import ProductTile
 
 
 class CarouselProductGrid(ProductGrid):
@@ -15,8 +16,9 @@ class CarouselProductGrid(ProductGrid):
         root: Locator,
         carousel: Carousel,
         tile: Locator = DEFAULT_TILE,
+        waits: Waits | None = None,
     ) -> None:
-        super().__init__(driver, root, tile)
+        super().__init__(driver, root, tile, waits=waits)
         self._carousel = carousel
 
     def get_tile(self, index: int) -> ProductTile:

@@ -1,88 +1,67 @@
 import logging
-from dataclasses import dataclass
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
-from selenium.webdriver.support.ui import WebDriverWait
 
-from pages.base_page import BasePage
-from utilities.alias import Locator
+from core.alias import Locator
+from core.waits import Waits
+from pages.base.base_component import BaseComponent
 
 logger = logging.getLogger(__name__)
 
-
-@dataclass(frozen=True)
-class CarouselLocators:
-    """Locators for one Bootstrap carousel instance."""
-
-    root: Locator
-    slides: Locator
-    active_slide: Locator
-    next_button: Locator
-    previous_button: Locator
-    indicators: Locator | None = None  # not every carousel has indicators
-
-    @classmethod
-    def for_id(cls, carousel_id: str, *, has_indicators: bool = False) -> "CarouselLocators":
-        base = f"#{carousel_id}"
-        return cls(
-            root=(By.ID, carousel_id),
-            slides=(By.CSS_SELECTOR, f"{base} .carousel-inner .item"),
-            active_slide=(By.CSS_SELECTOR, f"{base} .carousel-inner .item.active"),
-            next_button=(By.CSS_SELECTOR, f"{base} a[data-slide='next']"),
-            previous_button=(By.CSS_SELECTOR, f"{base} a[data-slide='prev']"),
-            indicators=(
-                (By.CSS_SELECTOR, f"{base} .carousel-indicators li")
-                if has_indicators
-                else None
-            ),
-        )
+# Carousel roots. Everything inside is found relative to the root.
+HOME_SLIDER: Locator = (By.ID, "slider-carousel")
+RECOMMENDED_CAROUSEL: Locator = (By.ID, "recommended-item-carousel")
 
 
-HOME_SLIDER = CarouselLocators.for_id("slider-carousel", has_indicators=True)
-RECOMMENDED_CAROUSEL = CarouselLocators.for_id("recommended-item-carousel")
+class Carousel(BaseComponent):
+    """A Bootstrap carousel component, identified by its root locator."""
 
+    _SLIDES = (By.CSS_SELECTOR, ".carousel-inner .item")
+    _NEXT = (By.CSS_SELECTOR, "a[data-slide='next']")
+    _PREVIOUS = (By.CSS_SELECTOR, "a[data-slide='prev']")
+    _INDICATORS = (By.CSS_SELECTOR, ".carousel-indicators li")
+    _SLIDE_ANCESTOR_XPATH = (
+        "./ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' item ')][1]"
+    )
 
-class Carousel(BasePage):
-    """A Bootstrap carousel component, configured by its locators."""
+    def __init__(
+        self,
+        driver: WebDriver,
+        root: Locator,
+        transition_timeout: float = 5,
+        waits: Waits | None = None,
+    ) -> None:
+        super().__init__(driver, root=root, waits=waits)
+        self._transition_timeout = transition_timeout
 
-    def __init__(self, driver: WebDriver, locators: CarouselLocators, timeout: float = 5) -> None:
-        super().__init__(driver)
-        self._loc = locators
-        self._timeout = timeout
-
-    def is_visible(self) -> bool:
-        return self.wait.is_element_visible(self._loc.root)
-
+    # ---- state ----
     def slide_count(self) -> int:
-        return len(self.locate_present_elements(self._loc.slides))
+        return len(self.find_present(self._SLIDES))
+
+    def indicator_count(self) -> int:
+        """Number of indicators; 0 when the carousel has none."""
+        return self.count(self._INDICATORS)
 
     def get_active_slide_index(self) -> int | None:
         """Zero-based index of the active slide, or None if none is active."""
-        for index, slide in enumerate(self.locate_present_elements(self._loc.slides)):
+        for index, slide in enumerate(self.find_present(self._SLIDES)):
             if "active" in slide.get_attribute("class").split():
                 return index
         return None
 
-    def indicator_count(self) -> int:
-        if self._loc.indicators is None:
-            return 0
-        return len(self.locate_present_elements(self._loc.indicators))
-
     def slide_index_of(self, element: WebElement) -> int:
         """Index of the slide that contains the given element."""
-        slide = element.find_element(
-            By.XPATH,
-            "./ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' item ')][1]",
-        )
-        return self.locate_present_elements(self._loc.slides).index(slide)
+        slide = element.find_element(By.XPATH, self._SLIDE_ANCESTOR_XPATH)
+        return self.find_present(self._SLIDES).index(slide)
 
+    # ---- actions ----
     def click_next_slide(self) -> None:
-        self._move(self._loc.next_button)
+        self._move(self._NEXT)
 
     def click_previous_slide(self) -> None:
-        self._move(self._loc.previous_button)
+        self._move(self._PREVIOUS)
 
     def go_to_slide(self, target: int) -> None:
         """Move to the slide at ``target`` (zero-based)."""
@@ -100,13 +79,14 @@ class Carousel(BasePage):
 
     def pause(self) -> None:
         """Stop Bootstrap auto-rotation (data-ride='carousel'). Needs jQuery on the page."""
-        root = self.locate_present_elements(self._loc.root)
-        self.driver.execute_script("jQuery(arguments[0]).carousel('pause');", root)
+        self._driver.execute_script("jQuery(arguments[0]).carousel('pause');", self.root_element())
 
     def _move(self, button: Locator) -> None:
         previous = self.get_active_slide_index()
-        self.click_element(self.locate_element(button))
+        self.click(button)
         # Bootstrap swaps the 'active' class only when the transition ends
-        WebDriverWait(self.driver, self._timeout).until(
-            lambda _: self.get_active_slide_index() not in (None, previous)
+        self._waits.element.wait_until(
+            lambda _: self.get_active_slide_index() not in (None, previous),
+            timeout=self._transition_timeout,
+            message="Active slide change",
         )

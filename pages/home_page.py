@@ -1,34 +1,27 @@
 import logging
 
-from selenium.webdriver.ie.webdriver import WebDriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webdriver import WebDriver
 
-from pages.base_page import BasePage
-from pages.components.brand_sidebar import BrandSidebar
+from core.waits import Waits
+from pages.base.base_page import BasePage
 from pages.components.carousel import HOME_SLIDER, RECOMMENDED_CAROUSEL, Carousel
-from pages.components.carousel_product_grid import CarouselProductGrid
-from pages.components.cart_modal import CartModalClass
+from pages.components.cart_modal import CartModal
 from pages.components.category_sidebar import CategorySidebar
 from pages.components.headers_components import HeaderComponentClass
 from pages.components.newsletter_subscription import NewsletterSubscription
-from pages.components.product_grid import ProductGrid
+from pages.components.product.brand_sidebar import BrandSidebar
+from pages.components.product.carousel_product_grid import CarouselProductGrid
+from pages.components.product.product_grid import ProductGrid
 
 logger = logging.getLogger(__name__)
-
-from selenium.webdriver.common.by import By
 
 
 class HomePageLocators:
     """Locators for elements available on the Automation Exercise homepage."""
 
-
     FEATURED_ITEMS = (By.CSS_SELECTOR, ".features_items")
-
-    RECOMMENDED_ITEMS = (By.CSS_SELECTOR, "#recommended-item-carousel")
-
-    RECOMMENDED_TILE = (
-        By.CSS_SELECTOR,
-        ".carousel-inner .item .product-image-wrapper",
-    )
+    RECOMMENDED_TILE = (By.CSS_SELECTOR, ".carousel-inner .item .product-image-wrapper")
 
 
 class HomePageClass(BasePage):
@@ -36,45 +29,37 @@ class HomePageClass(BasePage):
 
     HOME_PAGE_URL = "https://www.automationexercise.com/"
 
-    def __init__(self, driver: WebDriver) -> None:
+    def __init__(self, driver: WebDriver, waits: Waits | None = None) -> None:
         """Initialize the homepage page object.
 
         Args:
-            driver: Selenium WebDriver instance used to interact with
-                the homepage.
+            driver: Selenium WebDriver instance.
+            waits: Optional shared waits. Every component on the page uses
+                the same instance, so one timeout policy covers the page.
         """
-        super().__init__(driver)
+        super().__init__(driver, waits=waits)
+        shared = self._waits
 
-        self.slider = Carousel(driver, HOME_SLIDER)
-        self._recommended_carousel = Carousel(driver, RECOMMENDED_CAROUSEL)
+        self.slider = Carousel(driver, HOME_SLIDER, waits=shared)
+        self.recommended_carousel = Carousel(driver, RECOMMENDED_CAROUSEL, waits=shared)
 
-        self.categories = CategorySidebar(driver)
-        self.brands = BrandSidebar(driver)
-        self.cart_modal = CartModalClass(driver)
-        self.header_component = HeaderComponentClass(driver)
-        self.subscription = NewsletterSubscription(driver)
+        self.categories = CategorySidebar(driver, waits=shared)
+        self.brands = BrandSidebar(driver, waits=shared)
+        self.cart_modal = CartModal(driver, waits=shared)
+        self.header_component = HeaderComponentClass(driver, waits=shared)
+        self.subscription = NewsletterSubscription(driver, waits=shared)
 
-        self.featured = ProductGrid(driver, HomePageLocators.FEATURED_ITEMS)
+        self.featured = ProductGrid(driver, HomePageLocators.FEATURED_ITEMS, waits=shared)
         self.recommended = CarouselProductGrid(
             driver,
-            root=HomePageLocators.RECOMMENDED_ITEMS,
-            carousel=self._recommended_carousel,
+            root=RECOMMENDED_CAROUSEL,
+            carousel=self.recommended_carousel,
             tile=HomePageLocators.RECOMMENDED_TILE,
+            waits=shared,
         )
 
-
     def navigate_to_home_page(self) -> None:
-        """Navigate to the Automation Exercise homepage.
-
-        Navigates directly to the homepage URL and waits until the
-        expected URL is loaded.
-        """
-        logger.info(f"Navigating to homepage: {self.HOME_PAGE_URL}")
-
+        """Navigate to the Automation Exercise homepage."""
+        logger.info("Navigating to homepage: %s", self.HOME_PAGE_URL)
         self.navigate(self.HOME_PAGE_URL)
-
         logger.info("Successfully navigated to homepage.")
-
-    def pause_recommended_rotation(self) -> None:
-        """Stop auto-rotation so recommended tiles stay where the test put them."""
-        self._recommended_carousel.pause()
