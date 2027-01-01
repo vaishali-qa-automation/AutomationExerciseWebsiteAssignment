@@ -3,7 +3,7 @@ from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.edge.options import Options as EdgeOptions
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 
-AD_DOMAINS = [
+BLOCKED_URL_PATTERNS = [
     "*doubleclick.net*",
     "*googlesyndication.com*",
     "*googleadservices.com*",
@@ -26,54 +26,53 @@ AD_DOMAINS = [
 def _block_ads_via_cdp(driver):
     """Block ad domains using Chrome DevTools Protocol. Works on Chrome & Edge."""
     driver.execute_cdp_cmd("Network.enable", {})
-    driver.execute_cdp_cmd("Network.setBlockedURLs", {"urls": AD_DOMAINS})
+    driver.execute_cdp_cmd("Network.setBlockedURLs", {"urls": BLOCKED_URL_PATTERNS})
 
-def _build_chrome_driver(headless=True):
-    options = ChromeOptions()
+def _build_chromium_driver(driver_class, options_class, headless):
+    """Shared setup for Chromium-based browsers (Chrome, Edge)."""
+    options = options_class()
     if headless:
         options.add_argument("--headless=new")
-    options.add_argument("--start-maximized")
+    options.add_argument("--window-size=1920,1080")
     options.add_argument("--no-first-run")
     options.add_argument("--disable-popup-blocking")
 
-    driver = webdriver.Chrome(options=options)
-
-    # CDP ad blocking
-    _block_ads_via_cdp(driver)
+    driver = driver_class(options=options)
+    try:
+        _block_ads_via_cdp(driver)
+    except Exception:
+        driver.quit()
+        raise
     return driver
 
+
+def _build_chrome_driver(headless=True):
+    return _build_chromium_driver(webdriver.Chrome, ChromeOptions, headless)
+
+
+def _build_edge_driver(headless=True):
+    return _build_chromium_driver(webdriver.Edge, EdgeOptions, headless)
 
 def _build_firefox_driver(headless=True):
     options = FirefoxOptions()
     if headless:
-        options.add_argument("--headless")
-    options.add_argument("--maximize")
-    driver = webdriver.Firefox(options=options)
-    return driver
+        options.add_argument("-headless")
+    options.add_argument("--width=1920")
+    options.add_argument("--height=1080")
+    return webdriver.Firefox(options=options)
 
 
-def _build_edge_driver(headless=True):
-    options = EdgeOptions()
-    if headless:
-        options.add_argument("--headless")
-    options.add_argument("--start-maximized")
-    options.add_argument("--no-first-run")
-    options.add_argument("--disable-popup-blocking")
+BROWSER_BUILDERS = {
+    "chrome": _build_chrome_driver,
+    "firefox": _build_firefox_driver,
+    "edge": _build_edge_driver,
+}
 
-    driver = webdriver.Edge(options=options)
+def get_driver(browser: str, headless: bool = True):
+    browser_name = browser.lower().strip()
+    builder = BROWSER_BUILDERS.get(browser_name)
+    if builder is None:
+        supported = ", ".join(BROWSER_BUILDERS)
+        raise ValueError(f"Unsupported browser '{browser}'. Choose from: {supported}")
+    return builder(headless)
 
-    # CDP ad blocking
-    _block_ads_via_cdp(driver)
-
-    return driver
-
-
-def get_driver(browser, headless=True):
-    if browser.lower().strip() == "chrome":
-        return _build_chrome_driver(headless)
-    elif browser.lower().strip() == "firefox":
-        return _build_firefox_driver(headless)
-    elif browser.lower().strip() == "edge":
-        return _build_edge_driver(headless)
-    else:
-        raise ValueError("Invalid browser type")
